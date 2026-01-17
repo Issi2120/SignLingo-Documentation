@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>SignLingo – Dokumentation (MediaPipe + GRU)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Dokumentation des Projekts SignLingo – Gestenerkennung mit MediaPipe und GRU-Neuralnetz." />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #020617;
+      --bg-elevated: rgba(10, 15, 25, 0.97);
+      --bg-soft: rgba(15, 23, 42, 0.9);
+
+      /* Matrix-Grün Akzent */
+      --accent: #22c55e;
+      --accent-strong: #22ff66;
+      --accent-soft: rgba(34, 197, 94, 0.2);
+
+      --accent-secondary: #4ade80;
+      --accent-pink: #a855f7;
+
+      --text-main: #e5e7eb;
+      --text-soft: #9ca3af;
+      --border-subtle: rgba(148, 163, 184, 0.35);
+      --shadow-soft: 0 24px 60px rgba(0, 0, 0, 0.8);
+      --radius-card: 20px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body#top {
+      font-family: "Space Grotesk", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at top, #020617 0, #020617 45%, #020617 100%),
+        radial-gradient(circle at bottom, #020617 0, #020617 60%, #020617 100%);
+      color: var(--text-main);
+      padding: 40px 18px 72px;
+      font-size: 16px;
+    }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 28px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 16px;
+      border-radius: var(--radius-pill);
+      background: radial-gradient(circle at top left, rgba(34, 197, 94, 0.25), rgba(15, 23, 42, 0.7));
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      margin-bottom: 16px;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow:
+        0 0 14px rgba(34, 197, 94, 0.9),
+        0 0 30px rgba(34, 197, 94, 0.7);
+    }
+
+    h1 {
+      font-size: 40px;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      color: var(--text-soft);
+      max-width: 720px;
+      line-height: 1.5;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr);
+      gap: 22px;
+      margin-top: 28px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      border-radius: var(--radius-card);
+      background: linear-gradient(145deg, var(--bg-elevated), #020617);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-soft);
+      padding: 20px 22px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: -50%;
+      background:
+        radial-gradient(circle at top left, rgba(34, 197, 94, 0.18), transparent 60%),
+        radial-gradient(circle at bottom right, rgba(34, 197, 94, 0.12), transparent 55%);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .card-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .section-title {
+      font-size: 19px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title span.icon {
+      font-size: 22px;
+      opacity: 0.95;
+    }
+
+    p {
+      font-size: 15px;
+      color: var(--text-soft);
+      margin-bottom: 10px;
+      line-height: 1.55;
+    }
+
+    ul {
+      margin: 8px 0 4px 20px;
+      font-size: 15px;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+
+    li + li {
+      margin-top: 4px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .pill {
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      background: rgba(15, 23, 42, 0.95);
+      font-size: 12px;
+      color: var(--text-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    }
+
+    .section {
+      margin-top: 26px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .section-kicker {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--accent-secondary);
+      margin-bottom: 4px;
+    }
+
+    .section h2 {
+      font-size: 24px;
+    }
+
+    .section-index {
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.97), rgba(15, 23, 42, 1));
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      padding: 12px 14px;
+      color: #e5e7eb;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      margin-top: 10px;
+      margin-bottom: 10px;
+    }
+
+    .columns-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+      margin-top: 10px;
+    }
+
+    .diagram {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      background: radial-gradient(circle at top left, rgba(10, 20, 10, 0.96), rgba(5, 10, 5, 1));
+      border-radius: 14px;
+      border: 1px dashed rgba(34, 197, 94, 0.5);
+      padding: 12px 14px;
+      color: #bbf7d0;
+      line-height: 1.4;
+      white-space: pre;
+      overflow-x: auto;
+      margin-top: 10px;
+      margin-bottom: 10px;
+      text-shadow: 0 0 6px rgba(22, 163, 74, 0.9);
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.2);
+      color: var(--accent);
+      border: 1px solid rgba(34, 197, 94, 0.55);
+      display: inline-block;
+      margin-top: 6px;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .table th, .table td {
+      padding: 7px 9px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .table th {
+      text-align: left;
+      color: var(--text-soft);
+      font-weight: 500;
+    }
+
+    .table tr:nth-child(even) {
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    /* Tabelle mobil scrollbar machen */
+    .table-scroll {
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    .table-scroll .table {
+      min-width: 600px;
+    }
+
+    footer {
+      margin-top: 34px;
+      font-size: 12px;
+      color: #6b7280;
+      text-align: right;
+    }
+
+    /* Inhaltsverzeichnis */
+    .toc-card {
+      margin-top: 20px;
+      margin-bottom: 12px;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 8px 16px;
+      font-size: 14px;
+    }
+
+    .toc-list li a {
+      color: var(--text-soft);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.95);
+      transition: all 0.18s ease-out;
+    }
+
+    .toc-list li a:hover {
+      border-color: var(--accent);
+      color: var(--accent-strong);
+      background: rgba(22, 163, 74, 0.12);
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.4);
+    }
+
+    .toc-index {
+      font-size: 11px;
+      color: var(--accent-secondary);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    /* Navigation unter jedem Kapitel */
+    .section-nav {
+      margin-top: 18px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .section-nav a {
+      font-size: 13px;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: var(--accent);
+      background: rgba(15, 23, 42, 0.95);
+      transition: all 0.18s ease-out;
+    }
+
+    .section-nav a:hover {
+      border-color: var(--accent);
+      color: var(--accent-strong);
+      background: rgba(22, 163, 74, 0.16);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.4);
+    }
+
+    /* Team */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .team-card {
+      border-radius: 16px;
+      border: 1px solid rgba(34, 197, 94, 0.7);
+      background: radial-gradient(circle at top left, rgba(22, 163, 74, 0.22), rgba(15, 23, 42, 0.96));
+      padding: 10px 14px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
+    }
+
+    /* Floating Back-to-Top Button */
+    .back-to-top-fab {
+      position: fixed;
+      right: 20px;
+      bottom: 26px;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: radial-gradient(circle at top left, #22c55e, #16a34a);
+      border: 1px solid rgba(34, 197, 94, 0.9);
+      color: #020617;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      box-shadow:
+        0 0 18px rgba(34, 197, 94, 0.9),
+        0 0 40px rgba(34, 197, 94, 0.7);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease-out, transform 0.15s ease-out;
+      z-index: 999;
+    }
+
+    .back-to-top-fab.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .back-to-top-fab:hover {
+      transform: scale(1.06) translateY(-1px);
+    }
+
+    @media (max-width: 960px) {
+      .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 720px) {
+      body#top {
+        padding: 26px 12px 56px;
+        font-size: 15px;
+      }
+      h1 {
+        font-size: 30px;
+      }
+      .section h2 {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body id="top">
+  <div class="page">
+    <header>
+      <div class="badge">
+        <span class="badge-dot"></span>
+        SignLingo · MediaPipe + GRU-Gestenerkennung
+      </div>
+      <h1>SignLingo – Dokumentation</h1>
+      <p class="subtitle">
+        Ein zweistufiges System zur Erkennung von Handgesten:
+        zunächst regelbasiert mit MediaPipe-Landmarks, dann mit einem GRU-basierten
+        Sequenzmodell (PyTorch) für dynamische Gesten in Echtzeit.
+      </p>
+
+      <div class="grid">
+        <div class="card">
+          <div class="card-inner">
+            <div class="section-title">
+              <span class="icon">🎯</span>
+              Projekt & Zielsetzung
+            </div>
+            <p>
+              SignLingo soll Gesten wie <b>„Hallo“</b>, <b>„Winken“</b>,
+              <b>„Hilfe“</b>, <b>„Ich liebe dich“</b> oder <b>„Danke“</b> erkennen
+              und per Sprachausgabe wiedergeben – als Ansatz für gebärdenunterstützte Kommunikation.
+            </p>
+            <ul>
+              <li>Gesten-Erkennung mit <b>MediaPipe Hands</b></li>
+              <li>Sequenzklassifikation über <b>GRU-Neuralnetz</b></li>
+              <li>Echtzeit-Visualisierung & offline TTS</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-inner">
+            <div class="section-title">
+              <span class="icon">🧩</span>
+              Technologie-Stack
+            </div>
+            <p>Wichtige eingesetzte Technologien:</p>
+            <div class="pill-row">
+              <span class="pill"><span class="pill-dot"></span>Python</span>
+              <span class="pill"><span class="pill-dot"></span>MediaPipe Hands</span>
+              <span class="pill"><span class="pill-dot"></span>OpenCV</span>
+              <span class="pill"><span class="pill-dot"></span>PyTorch</span>
+              <span class="pill"><span class="pill-dot"></span>GRU (RNN)</span>
+              <span class="pill"><span class="pill-dot"></span>pyttsx3 (TTS)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INHALTSVERZEICHNIS -->
+      <div class="card toc-card">
+        <div class="card-inner">
+          <div class="section-title">
+            <span class="icon">📚</span>
+            Inhaltsverzeichnis
+          </div>
+          <ul class="toc-list">
+            <li><a href="#kap1"><span class="toc-index">Kapitel 1</span><span>Motivation & Problemstellung</span></a></li>
+            <li><a href="#kap2"><span class="toc-index">Kapitel 2</span><span>MediaPipe & LingoV1</span></a></li>
+            <li><a href="#kap3"><span class="toc-index">Kapitel 3</span><span>Sequenzmodelle & GRU</span></a></li>
+            <li><a href="#kap4"><span class="toc-index">Kapitel 4</span><span>Feature Engineering & Datensätze</span></a></li>
+            <li><a href="#kap5"><span class="toc-index">Kapitel 5</span><span>Training des GRU-Modells</span></a></li>
+            <li><a href="#kap6"><span class="toc-index">Kapitel 6</span><span>Live-Gestenerkennung & TTS</span></a></li>
+            <li><a href="#kap7"><span class="toc-index">Kapitel 7</span><span>Vergleich V1 vs V2</span></a></li>
+            <li><a href="#kap8"><span class="toc-index">Kapitel 8</span><span>Fazit & Ausblick</span></a></li>
+            <li><a href="#team"><span class="toc-index">Team</span><span>Projektteam</span></a></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <!-- 1. Motivation -->
+    <section class="section" id="kap1">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Kapitel 1</div>
+          <h2>Motivation & Problemstellung</h2>
+        </div>
+        <div class="section-index">1 / 8</div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <p>
+            Kommunikation zwischen hörenden und nicht-hörenden Menschen ist oft von Medienbrüchen geprägt:
+            Gebärdensprache ist visuell, gesprochene Sprache akustisch. Ein System, das Gesten robust
+            erkennt und akustisch ausgibt, kann diese Barrieren reduzieren.
+          </p>
+          <p>
+            Erste naive Ansätze auf Basis von <b>if/else-Regeln</b> funktionieren für wenige Gesten,
+            stoßen aber bei komplexeren Bewegungen (z.&nbsp;B. Winken oder zusammengesetzte Gesten)
+            sehr schnell an Grenzen:
+          </p>
+          <ul>
+            <li>Viele Spezialfälle, Code schwer wartbar</li>
+            <li>Keine einfache Erweiterbarkeit auf Dutzende oder Hunderte Gesten</li>
+            <li>Kaum Robustheit gegenüber Variation (andere Winkel, andere Hände, leichte Bewegungen)</li>
+          </ul>
+          <p>
+            Aus diesen Gründen wurde SignLingo in zwei Stufen entwickelt:
+          </p>
+          <ul>
+            <li><b>LingoV1:</b> Klassische, regelbasierte Gestenerkennung</li>
+            <li><b>LingoV2:</b> KI-basierte Sequenzklassifikation mit GRU</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="section-nav">
+        <a href="#top">↑ Nach oben / Inhaltsverzeichnis</a>
+      </div>
+    </section>
+
+    <!-- 2. MediaPipe & regelbasierte Version -->
+    <section class="section" id="kap2">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Kapitel 2</div>
+          <h2>MediaPipe & LingoV1 (regelbasierte Gestenerkennung)</h2>
+        </div>
+        <div class="section-index">2 / 8</div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <div class="columns-2">
+            <div>
+              <h3 class="section-title"><span class="icon">✋</span> MediaPipe Hands</h3>
+              <p>
+                MediaPipe Hands liefert pro Hand <b>21 Landmarkpunkte</b> mit x-, y- und z-Koordinaten
+                (relativ zum Bild). Wichtige Punkte:
+              </p>
+              <ul>
+                <li>Landmark 0 – Handgelenk</li>
+                <li>Landmark 4 – Daumenspitze</li>
+                <li>Landmark 8 – Zeigefingerspitze</li>
+                <li>Landmark 12 – Mittelfingerspitze</li>
+                <li>Landmark 16 – Ringfingerspitze</li>
+                <li>Landmark 20 – kleiner Finger</li>
+              </ul>
+              <p>
+                Diese Landmarkpunkte dienen als Grundlage für einfache Heuristiken:
+                gestreckte/gebogene Finger, relative Positionen, Abstände.
+              </p>
+            </div>
+            <div>
+              <h3 class="section-title"><span class="icon">🧠</span> Beispiel-Regeln (Heuristiken)</h3>
+              <p>Beispiele für den V1-Ansatz:</p>
+              <ul>
+                <li><b>Offene Hand („Hallo“):</b> alle Fingerspitzen höher als ihre jeweiligen PIP-Gelenke.</li>
+                <li><b>Faust („Hilfe“):</b> alle Fingerspitzen unterhalb ihrer PIP-Gelenke, Daumen nahe am Zeigefinger-MCP.</li>
+                <li><b>Herz („Ich liebe dich“):</b> Zeigefinger- und Daumenspitzen beider Hände nahe beieinander, Daumen unter den Zeigefingern.</li>
+                <li><b>Winken:</b> offene Hand + horizontale Hin-und-Her-Bewegung der Zeigefingerspitze.</li>
+              </ul>
+              <div class="tag">Heuristischer Ansatz · gut für wenige Gesten</div>
+            </div>
+          </div>
+
+          <div class="diagram">
+Pipeline V1 (regelbasiert):
+
+[Webcam]
+    ↓
+[MediaPipe Hands]
+    ↓
+[Landmarks pro Frame]
+    ↓
+[if/else-Regeln]  →  "HALLO" / "HILFE" / "LIEBE" / "WINKEN"
+    ↓
+[Text-to-Speech (pyttsx3)]
+          </div>
+
+          <p>
+            Dieser Ansatz ist transparent und für wenige Gesten sehr gut verständlich – skaliert aber schlecht, sobald komplexe
+            Bewegungen, viele Gesten oder unterschiedliche Nutzer auftauchen.
+          </p>
+        </div>
+      </div>
+
+      <div class="section-nav">
+        <a href="#top">↑ Nach oben / Inhaltsverzeichnis</a>
+      </div>
+    </section>
+
+    <!-- 3. Sequenzmodelle & GRU -->
+    <section class="section" id="kap3">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Kapitel 3</div>
+          <h2>Von statischen Regeln zu Sequenzmodellen (RNN · LSTM · GRU)</h2>
+        </div>
+        <div class="section-index">3 / 8</div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <p>
+            Um Bewegungen wie <b>Winken</b> oder mehrteilige Gesten („Zeigefinger zu Mund, dann Hand aufs Herz“) zu erkennen,
+            reicht ein einzelner Frame nicht aus – es geht um <b>zeitliche Muster</b>. Hier kommen Sequenzmodelle ins Spiel.
+          </p>
+
+          <h3 class="section-title">
+            <span class="icon">📚</span> Vergleich: CNN, RNN, LSTM, GRU
+          </h3>
+
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Modell</th>
+                <th>Einsatzgebiet</th>
+                <th>Vorteil</th>
+                <th>Nachteil</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>CNN</b></td>
+                <td>Bilder, statische Muster</td>
+                <td>Sehr gut für Bildklassifikation</td>
+                <td>Keine Zeitdimension / Bewegung</td>
+              </tr>
+              <tr>
+                <td><b>RNN</b></td>
+                <td>Sequenzen (Text, Zeitreihen)</td>
+                <td>Einfaches Grundmodell</td>
+                <td>Vergisst lange Kontexte (Vanishing Gradient)</td>
+              </tr>
+              <tr>
+                <td><b>LSTM</b></td>
+                <td>Sequenzen mit Langzeitabhängigkeiten</td>
+                <td>Gutes Langzeitgedächtnis</td>
+                <td>Komplex, rechenaufwändig</td>
+              </tr>
+              <tr>
+                <td><b>GRU</b></td>
+                <td>Sequenzen in Echtzeit</td>
+                <td>Schnell, relativ einfach, ähnlich gut wie LSTM</td>
+                <td>Etwas weniger flexibel als LSTM</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p>
+            Für SignLingo wurde <b>GRU</b> gewählt, da es:
+          </p>
+          <ul>
+            <li>weniger Parameter als ein LSTM hat,</li>
+            <li>gute Performance auf einem MacBook liefert,</li>
+            <li>trotzdem zeitliche Muster zuverlässig abbilden kann.</li>
+          </ul>
+
+          <div class="diagram">
+Grobe GRU-Pipeline (vereinfacht):
+
+Input: x₁, x₂, ..., xₜ  (Feature-Vektoren pro Frame)
+
+GRU-Schicht:
+    h₁ = GRU(x₁, h₀)
+    h₂ = GRU(x₂, h₁)
+    ...
+    hₜ = GRU(xₜ, hₜ₋₁)
+
+Klassifikation:
+    logits = Linear(hₜ)
+    probs  = Softmax(logits)
+    → argmax(probs) = Geste
+          </div>
+        </div>
+      </div>
+
+      <div class="section-nav">
+        <a href="#top">↑ Nach oben / Inhaltsverzeichnis</a>
+      </div>
+    </section>
+
+    <!-- 4. Feature Engineering & Datensätze -->
+    <section class="section" id="kap4">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Kapitel 4</div>
+          <h2>Feature Engineering & Datensätze</h2>
+        </div>
+        <div class="section-index">4 / 8</div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <p>
+            Aus den MediaPipe-Landmarks werden pro Frame numerische Featurevektoren erzeugt. Eine Sequenz von z.&nbsp;B.
+            <b>30 Frames</b> bildet dann die Eingabe für das GRU-Modell.
+          </p>
+
+          <h3 class="section-title">
+            <span class="icon">🧮</span> Typische Features pro Frame
+          </h3>
+          <ul>
+            <li>Abstände Finger-Spitze ↔ Handgelenk</li>
+            <li>Abstände Finger-Spitze ↔ Finger-Spitze (z.&nbsp;B. Zeigefinger ↔ Daumen)</li>
+            <li>Winkel zwischen Fingersegmenten</li>
+            <li>Leichte Normierung (z.&nbsp;B. zur Handgröße)</li>
+            <li>optional: Bewegungsdeltas (Differenz zu vorigem Frame)</li>
+          </ul>
+
+          <div class="code">
+# Pseudocode (Feature-Extraktion pro Frame)
+features = []
+
+for each hand in detected_hands:
+    for each relevant_landmark_pair:
+        dist = distance(landmark[a], landmark[b])
+        features.append(dist)
+
+# Falls keine Hand erkannt wird:
+if no_hands_detected:
+    features = [0, 0, 0, ...]  # Dummy-Featurevektor
+          </div>
+
+          <h3 class="section-title">
+            <span class="icon">🎬</span> Aufnehmen von Gesten (Dataset)
+          </h3>
+          <p>
+            Für jeden Gestentyp (<code>"HALLO"</code>, <code>"WINKEN"</code>, <code>"HILFE"</code>,
+            <code>"LIEBE"</code>, <code>"DANKE"</code>, …) werden mehrfach Sequenzen aufgenommen:
+          </p>
+          <ul>
+            <li>Jede Sequenz umfasst z.&nbsp;B. 30 Frames.</li>
+            <li>Die Sequenz wird als Array (30 × Feature-Dimension) gespeichert.</li>
+            <li>Zusätzlich wird das Klassenlabel gespeichert.</li>
+          </ul>
+
+          <div class="diagram">
+Datensatz-Struktur (vereinfacht):
+
+{
+  "X": [ seq₁, seq₂, seq₃, ... ],   # Sequenzen (N × L × D)
+  "y": [ label₁, label₂, ... ]      # Labels (N)
+}
+
+Beispiel-Labels:
+  0 → "HALLO"
+  1 → "WINKEN"
+  2 → "HILFE"
+  3 → "LIEBE"
+  4 → "DANKE"
+          </div>
+        </div>
+      </div>
+
+      <div class="section-nav">
+        <a href="#top">↑ Nach oben / Inhaltsverzeichnis</a>
+      </div>
+    </section>
+
+    <!-- 5. Training & Modell -->
+    <section class="section" id="kap5">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Kapitel 5</div>
+          <h2>Training des GRU-Modells (LingoV2)</h2>
+        </div>
+        <div class="section-index">5 / 8</div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <p>
+            Das GRU-Modell (<code>GRUGestureNet</code>) wird mit PyTorch trainiert.
+            Wichtige Schritte:
+          </p>
+          <ul>
+            <li>Train-/Valid-Split des Datensatzes</li>
+            <li>Loss-Funktion: <b>CrossEntropyLoss</b></li>
+            <li>Optimizer: <b>Adam</b></li>
+            <li>Mehrere Epochen, Auswahl des besten Modells anhand Validierung</li>
+          </ul>
+
+          <div class="code">
+# Pseudocode Training
+for epoch in range(num_epochs):
+    model.train()
+    for X_batch, y_batch in train_loader:
+        optimizer.zero_grad()
+        logits = model(X_batch)      # (B, num_classes)
+        loss = criterion(logits, y_batch)
+        loss.backward()
+        optimizer.step()
+
+    # Validation
+    model.eval()
+    compute val_accuracy ...
+    save best model checkpoint
+          </div>
+
+          <p>
+            Am Ende wird ein Modell-Checkpoint gespeichert, der folgendes enthält:
+          </p>
+          <ul>
+            <li><code>model_state_dict</code> – Gewichte des GRU-Modells</li>
+            <li><code>input_dim</code> – Dimension des Featurevektors</li>
+            <li><code>seq_len</code> – Sequenzlänge (z.&nbsp;B. 30)</li>
+            <li><code>num_classes</code> – Anzahl der erlernten Gestenklassen</li>
+            <li><code>class_names</code> – Zuordnung Index → Klassenname</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="section-nav">
+        <a href="#top">↑ Nach oben / Inhaltsverzeichnis</a>
+      </div>
+    </section>
+
+    <!-- 6. Live-System -->
+    <section class="section" id="kap6">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Kapitel 6</div>
+          <h2>Live-Gestenerkennung & TTS</h2>
+        </div>
+        <div class="section-index">6 / 8</div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <p>
+            Im Live-System wird das trainierte Modell geladen und auf die kontinuierlich einkommenden Frames angewendet.
+          </p>
+
+          <div class="diagram">
+Live-Pipeline LingoV2 (vereinfacht):
+
+[Webcam] → [MediaPipe Hands] → [Feature-Extraktion] → [Sequenz-Puffer (Deque)] 
+         → [GRU-Modell] → [Klassenvorhersage]
+         → [Glättung (Mehrheitsvoting)] → [Text + TTS]
+          </div>
+
+          <h3 class="section-title"><span class="icon">⚖️</span> Glättung & Stabilität</h3>
+          <p>
+            Da einzelne Predictions "flackern" können, wird ein kleiner Puffer der letzten N Vorhersagen gespeichert (z.&nbsp;B. 5) und
+            per Mehrheitsentscheid das finale Label bestimmt. Zusätzlich gibt es:
+          </p>
+          <ul>
+            <li><b>Cooldown-Zeiten</b> – TTS spricht nicht jede Millisekunde erneut</li>
+            <li><b>Bewegungsschwellen</b> – z.&nbsp;B. wird „Winken“ nur erkannt, wenn genug horizontale Bewegung vorliegt</li>
+          </ul>
+
+          <h3 class="section-title"><span class="icon">🗣️</span> Text-to-Speech (pyttsx3)</h3>
+          <p>
+            Für die Sprachausgabe wird <code>pyttsx3</code> genutzt. Vorteil: läuft komplett offline, plattformunabhängig
+            und blockiert dank TTS-Worker-Thread nicht die Haupt-Gestenerkennung.
+          </p>
+        </div>
+      </div>
+
+      <div class="section-nav">
+        <a href="#top">↑ Nach oben / Inhaltsverzeichnis</a>
+      </div>
+    </section>
+
+    <!-- 7. Vergleich V1 vs V2 -->
+    <section class="section" id="kap7">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Kapitel 7</div>
+          <h2>Vergleich: LingoV1 vs LingoV2 (MediaPipe-Regeln vs. GRU)</h2>
+        </div>
+        <div class="section-index">7 / 8</div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <p>
+            Der Übergang von if/else-basierten Regeln zu einem GRU-Modell war der entscheidende Schritt, um
+            SignLingo skalierbar und robuster zu machen.
+          </p>
+
+          <!-- Tabelle mobil scrollbar -->
+          <div class="table-scroll">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>LingoV1 (Regeln)</th>
+                  <th>LingoV2 (GRU)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Gestentypen</b></td>
+                  <td>Statisch & einfach</td>
+                  <td>Dynamisch & mehrteilig</td>
+                </tr>
+                <tr>
+                  <td><b>Neue Geste hinzufügen</b></td>
+                  <td>Neuer Code, neue if/else-Blöcke</td>
+                  <td>Neue Daten aufnehmen + erneut trainieren</td>
+                </tr>
+                <tr>
+                  <td><b>Wartbarkeit</b></td>
+                  <td>Ab ~10 Gesten unübersichtlich</td>
+                  <td>Struktur bleibt gleich, Modell lernt</td>
+                </tr>
+                <tr>
+                  <td><b>Fehleranfälligkeit</b></td>
+                  <td>Viele Sonderfälle, Fragilität</td>
+                  <td>Robust bei Variation (User, Kamera, leichte Abweichungen)</td>
+                </tr>
+                <tr>
+                  <td><b>Einsatzgebiet</b></td>
+                  <td>Demo, kleine Projekte</td>
+                  <td>Forschungsprototyp, realistische Anwendung</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-nav">
+        <a href="#top">↑ Nach oben / Inhaltsverzeichnis</a>
+      </div>
+    </section>
+
+    <!-- 8. Fazit & Ausblick -->
+    <section class="section" id="kap8">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Kapitel 8</div>
+          <h2>Fazit & Ausblick</h2>
+        </div>
+        <div class="section-index">8 / 8</div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <p>
+            SignLingo zeigt, wie sich klassische Bildverarbeitung (MediaPipe) und moderne Deep-Learning-Ansätze
+            (GRU-Sequenzmodell) kombinieren lassen, um eine robuste Gestenerkennung in Echtzeit zu realisieren.
+          </p>
+          <ul>
+            <li>Regelbasierte Erkennung (V1) als Einstieg, gut für einfache Gesten.</li>
+            <li>GRU-Modell (V2) als skalierbare Lösung für komplexere Gesten und Bewegungen.</li>
+            <li>Modulare Architektur: neue Gesten können über zusätzliche Trainingsdaten integriert werden.</li>
+          </ul>
+          <p>
+            Mögliche zukünftige Erweiterungen:
+          </p>
+          <ul>
+            <li>Einbindung von <b>Transformern</b> oder <b>Temporal Convolutional Networks</b></li>
+            <li>Kombination aus Rohbild-CNN + Landmark-Features</li>
+            <li>Erweiterung auf ganze Gebärdensprache-Phrasen</li>
+            <li>Deployment als mobile App oder Web-Anwendung</li>
+          </ul>
+          <p>
+            In der aktuellen Form ist SignLingo ein funktionierender Forschungsprototyp, der zeigt,
+            wie man von einem einfachen, if/else-getriebenen System zu einem lernenden,
+            datengetriebenen Gestenerkenner übergehen kann.
+          </p>
+        </div>
+      </div>
+
+      <div class="section-nav">
+        <a href="#top">↑ Nach oben / Inhaltsverzeichnis</a>
+      </div>
+    </section>
+
+    <!-- TEAM -->
+    <section class="section" id="team">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Projektteam</div>
+          <h2>SignLingo – Team</h2>
+        </div>
+        <div class="section-index">·</div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <p>Das Projekt SignLingo wurde im Rahmen des Studiengangs Media Engineering umgesetzt von:</p>
+          <div class="team-grid">
+            <div class="team-card">Iskender Abdullayev</div>
+            <div class="team-card">Solmaz Huseynli</div>
+            <div class="team-card">Anke Bidlingmaier</div>
+            <div class="team-card">Nimra Bihatti</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-nav">
+        <a href="#top">↑ Nach oben / Inhaltsverzeichnis</a>
+      </div>
+    </section>
+
+    <footer>
+      SignLingo – Media Engineering Projekt · Dokumentation (Stand: Dezember 2025)
+    </footer>
+  </div>
+
+  <!-- Floating Back-to-Top Button -->
+  <a href="#top" class="back-to-top-fab" id="backToTopFab">↑</a>
+
+  <script>
+    const fab = document.getElementById("backToTopFab");
+    window.addEventListener("scroll", () => {
+      if (window.scrollY > 300) {
+        fab.classList.add("visible");
+      } else {
+        fab.classList.remove("visible");
+      }
+    });
+  </script>
+</body>
+</html>
